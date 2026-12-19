@@ -127,10 +127,18 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let header = NSStackView(views: [icon, title])
         header.spacing = 12
 
-        let stack = vertical([header, permissionSection, shortcutSection, layoutsSection, contextSection, loginSection],
-                             spacing: 16)
-        for section in [permissionSection, shortcutSection, layoutsSection, contextSection, loginSection] {
+        let sections = [permissionSection, shortcutSection, layoutsSection, contextSection, loginSection]
+        let stack = vertical([header] + sections, spacing: 16)
+        for section in sections {
             section.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
+        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+            let footer = NSTextField(labelWithString: tr("settings.version", version))
+            footer.alignment = .center
+            footer.font = .systemFont(ofSize: 12)
+            footer.textColor = .secondaryLabelColor
+            stack.addArrangedSubview(footer)
+            footer.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         let document = FlippedView()
         document.addSubview(stack)

@@ -91,3 +91,4 @@
 "error.clipboard" = "Could not preserve the clipboard. The text was left unchanged.";
 "error.unconfirmed" = "The editor did not confirm the replacement. Check the text before retrying.";
 "error.modifiersHeld" = "Release the shortcut keys and try again.";
+"settings.version" = "Version %@";
