@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import Carbon
 import LayoutCore
 
@@ -6,6 +7,10 @@ import LayoutCore
 final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let preferences: Preferences
     private let saveShortcut: (Shortcut) -> Bool
+    private let requestPermission: () -> Void
+    private let accessIcon = NSImageView()
+    private let accessStatus = NSTextField(labelWithString: "")
+    private let accessButton = NSButton()
     private let shortcutValue = NSTextField(labelWithString: "")
     private let shortcutStatus = NSTextField(wrappingLabelWithString: "")
     private let recordButton = NSButton()
@@ -14,9 +19,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let contextLayout = NSPopUpButton()
     private var recorder: Any?
 
-    init(preferences: Preferences, saveShortcut: @escaping (Shortcut) -> Bool) {
+    init(preferences: Preferences, saveShortcut: @escaping (Shortcut) -> Bool,
+         requestPermission: @escaping () -> Void) {
         self.preferences = preferences
         self.saveShortcut = saveShortcut
+        self.requestPermission = requestPermission
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 610, height: 565),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
@@ -34,9 +41,18 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 
     func open() {
         refresh()
-        showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        if !NSApp.isActive { window?.orderFrontRegardless() }
+    }
+
+    func refreshAccessibility() {
+        let granted = AXIsProcessTrusted()
+        accessIcon.image = NSImage(systemSymbolName: granted ? "checkmark.circle.fill" : "exclamationmark.circle",
+                                   accessibilityDescription: nil)
+        accessIcon.contentTintColor = granted ? .systemGreen : .systemOrange
+        accessStatus.stringValue = granted ? tr("accessibility.granted") : tr("accessibility.missing")
+        accessButton.isHidden = granted
     }
 
     func showShortcutDetected() {
@@ -76,6 +92,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         layoutRows.alignment = .leading
         layoutRows.spacing = 10
 
+        let permissionSection = makePermissionSection()
         let keyboardSettings = button(tr("layouts.system"), action: #selector(openKeyboardSettings))
         let shortcutSection = card(tr("shortcut.title"), subtitle: tr("shortcut.help"),
                                    views: [controls, shortcutStatus])
@@ -103,8 +120,9 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let header = NSStackView(views: [icon, title])
         header.spacing = 12
 
-        let stack = vertical([header, shortcutSection, layoutsSection, contextSection, loginSection], spacing: 16)
-        for section in [shortcutSection, layoutsSection, contextSection, loginSection] {
+        let stack = vertical([header, permissionSection, shortcutSection, layoutsSection, contextSection, loginSection],
+                             spacing: 16)
+        for section in [permissionSection, shortcutSection, layoutsSection, contextSection, loginSection] {
             section.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         let document = FlippedView()
@@ -132,7 +150,28 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         return scroll
     }
 
+    private func makePermissionSection() -> NSView {
+        accessIcon.setAccessibilityElement(false)
+        accessIcon.symbolConfiguration = .init(pointSize: 15, weight: .semibold)
+        accessIcon.widthAnchor.constraint(equalToConstant: 19).isActive = true
+        accessIcon.heightAnchor.constraint(equalToConstant: 19).isActive = true
+        accessStatus.font = .systemFont(ofSize: 13, weight: .medium)
+        accessButton.title = tr("welcome.permission.button")
+        accessButton.bezelStyle = .rounded
+        accessButton.target = self
+        accessButton.action = #selector(openPermissionGuide)
+        let row = NSStackView(views: [accessIcon, accessStatus, NSView(), accessButton])
+        row.alignment = .centerY
+        row.spacing = 8
+        return card(tr("accessibility.title"), subtitle: tr("accessibility.help"), views: [row])
+    }
+
+    @objc private func openPermissionGuide() {
+        requestPermission()
+    }
+
     private func refresh() {
+        refreshAccessibility()
         shortcutValue.stringValue = preferences.shortcut.label
         shortcutValue.setAccessibilityLabel(tr("menu.shortcut", preferences.shortcut.label))
         loginItem.refresh()

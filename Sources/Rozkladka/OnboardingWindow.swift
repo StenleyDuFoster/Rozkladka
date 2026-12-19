@@ -30,9 +30,9 @@ final class OnboardingWindow: NSWindowController, NSWindowDelegate {
     func open(shortcut: Shortcut) {
         shortcutHint.stringValue = tr("welcome.shortcut.body", shortcut.label)
         refresh()
-        showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        if !NSApp.isActive { window?.orderFrontRegardless() }
     }
 
     func windowDidBecomeKey(_ notification: Notification) {

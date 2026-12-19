@@ -9,22 +9,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     let hotKey = GlobalHotKey()
     private let preferences = Preferences()
-    private lazy var settings = SettingsWindow(preferences: preferences) { [weak self] shortcut in
-        self?.applyShortcut(shortcut) ?? false
-    }
+    private lazy var settings = SettingsWindow(
+        preferences: preferences,
+        saveShortcut: { [weak self] shortcut in self?.applyShortcut(shortcut) ?? false },
+        requestPermission: { [weak self] in self?.requestPermission() }
+    )
     private lazy var onboarding = OnboardingWindow(
         completed: { [weak self] in self?.preferences.didFinishOnboarding = true },
         requestPermission: { [weak self] in self?.requestPermission() },
         openSettings: { [weak self] in self?.openSettings() }
     )
     private lazy var accessibilityGuide = AccessibilityGuide { [weak self] in
-        self?.report(tr("status.permission"), failed: false)
+        guard let self else { return }
+        self.report(tr("status.permission"), failed: false)
+        self.settings.refreshAccessibility()
     }
     private var hotKeyStatus: OSStatus = noErr
     private var statusItem: NSStatusItem?
     private var message = ""
     private var isFixing = false
     private var chosenLayoutID: String?
+    private var openedForService = false
+    private var backgroundLaunch = false
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        backgroundLaunch = Self.isBackgroundLaunch
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let identifier = Bundle.main.bundleIdentifier,
@@ -42,22 +52,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.menu = menu
         statusItem = item
         registerShortcut()
-        let launchEvent = NSAppleEventManager.shared().currentAppleEvent
-        let launchReason = launchEvent?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue
-        let openedInBackground = launchReason == keyAELaunchedAsLogInItem
-            || launchReason == keyAELaunchedAsServiceItem
-        if !preferences.didFinishOnboarding, !openedInBackground {
-            openOnboarding()
+        guard !backgroundLaunch, !Self.isBackgroundLaunch else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.openedForService else { return }
+            self.openMainWindow()
         }
     }
 
+    private static var isBackgroundLaunch: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventID == kAEOpenApplication else { return false }
+        let reason = event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue
+        return reason == keyAELaunchedAsLogInItem || reason == keyAELaunchedAsServiceItem
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openMainWindow()
+        return false
+    }
+
+    private func openMainWindow() {
         if preferences.didFinishOnboarding {
             settings.open()
         } else {
             openOnboarding()
         }
-        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -105,6 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc(fixSelection:userData:error:)
     func fixSelection(_ pasteboard: NSPasteboard, userData: String?,
                       error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        openedForService = true
         guard !isFixing else {
             error.pointee = tr("error.busy") as NSString
             return

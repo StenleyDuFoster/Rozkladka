@@ -58,8 +58,12 @@
 "welcome.context" = "Select text and choose Services → Fix Keyboard Layout. The Service works without Accessibility in apps that support it.";
 "welcome.done" = "Done";
 "permission.guide.title" = "Allow Rozkladka";
-"permission.guide.instructions" = "Drag the Rozkladka icon into the Accessibility list, then turn on its switch.";
-"permission.guide.stale" = "If access still fails, remove the existing Rozkladka entry with − and add this copy again. You can also use + to select the app.";
+"permission.guide.instructions" = "Drag Rozkladka into the Accessibility list, then turn on its switch.";
+"permission.guide.stale" = "Already listed? Remove the old entry with − and add this copy. You can also use + in System Settings.";
 "permission.guide.finder" = "Show in Finder";
 "permission.guide.settings" = "Open Settings";
 "permission.guide.drag" = "Drag the current copy of Rozkladka into the Accessibility list.";
+"accessibility.title" = "Accessibility";
+"accessibility.help" = "Allows the shortcut to replace text in the active app.";
+"accessibility.granted" = "Access granted";
+"accessibility.missing" = "Access not granted";

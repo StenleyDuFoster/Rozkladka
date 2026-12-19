@@ -3,6 +3,8 @@ import ApplicationServices
 
 @MainActor
 final class AccessibilityGuide: NSWindowController, NSWindowDelegate {
+    private static let width: CGFloat = 416
+    private static let margin: CGFloat = 22
     private static let settingsID = "com.apple.systempreferences"
     private let appURL = Bundle.main.bundleURL
     private let onGranted: () -> Void
@@ -11,17 +13,20 @@ final class AccessibilityGuide: NSWindowController, NSWindowDelegate {
 
     init(onGranted: @escaping () -> Void) {
         self.onGranted = onGranted
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 365, height: 325),
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 308),
                             styleMask: [.titled, .closable, .nonactivatingPanel],
                             backing: .buffered, defer: false)
         super.init(window: panel)
-        panel.title = tr("permission.guide.title")
+        panel.title = tr("accessibility.title")
         panel.delegate = self
         panel.isReleasedWhenClosed = false
         panel.level = .floating
         panel.hidesOnDeactivate = false
         panel.becomesKeyOnlyIfNeeded = true
-        panel.contentView = makeContent()
+        let content = makeContent()
+        let contentSize = content.frame.size
+        panel.contentView = content
+        panel.setContentSize(contentSize)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -33,7 +38,10 @@ final class AccessibilityGuide: NSWindowController, NSWindowDelegate {
         }
         guard let window else { return }
         positionedAlongsideSettings = positionAlongsideSettings()
-        if !positionedAlongsideSettings { window.center() }
+        if !positionedAlongsideSettings, let screen = window.screen ?? NSScreen.main {
+            let frame = screen.visibleFrame
+            window.setFrameOrigin(NSPoint(x: frame.minX + 16, y: frame.midY - window.frame.height / 2))
+        }
         window.orderFrontRegardless()
         openAccessibilitySettings()
         timer?.invalidate()
@@ -69,36 +77,13 @@ final class AccessibilityGuide: NSWindowController, NSWindowDelegate {
 
     private func makeContent() -> NSView {
         let heading = NSTextField(labelWithString: tr("permission.guide.title"))
-        heading.font = .systemFont(ofSize: 18, weight: .semibold)
+        heading.font = .systemFont(ofSize: 20, weight: .semibold)
+
         let instructions = NSTextField(wrappingLabelWithString: tr("permission.guide.instructions"))
         instructions.font = .systemFont(ofSize: 13)
+        instructions.textColor = .secondaryLabelColor
 
-        let icon = DraggableAppIcon(url: appURL, icon: NSApp.applicationIconImage)
-        let appName = NSTextField(labelWithString: "Rozkladka")
-        appName.font = .systemFont(ofSize: 15, weight: .semibold)
-        let location = (appURL.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
-        let folder = NSTextField(labelWithString: location)
-        folder.font = .systemFont(ofSize: 11)
-        folder.textColor = .secondaryLabelColor
-        folder.lineBreakMode = .byTruncatingMiddle
-        folder.toolTip = appURL.path
-        let names = NSStackView(views: [appName, folder])
-        names.orientation = .vertical
-        names.alignment = .leading
-        names.spacing = 4
-        folder.widthAnchor.constraint(lessThanOrEqualToConstant: 205).isActive = true
-        let row = NSStackView(views: [icon, names, NSView()])
-        row.alignment = .centerY
-        row.spacing = 10
-
-        let card = NSBox()
-        card.boxType = .custom
-        card.titlePosition = .noTitle
-        card.cornerRadius = 12
-        card.fillColor = NSColor.controlAccentColor.withAlphaComponent(0.08)
-        card.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.4)
-        card.contentViewMargins = NSSize(width: 8, height: 3)
-        card.contentView = row
+        let card = DraggableAppCard(url: appURL, icon: NSApp.applicationIconImage)
 
         let staleEntry = NSTextField(wrappingLabelWithString: tr("permission.guide.stale"))
         staleEntry.font = .systemFont(ofSize: 12)
@@ -109,23 +94,29 @@ final class AccessibilityGuide: NSWindowController, NSWindowDelegate {
                                 action: #selector(openAccessibilitySettings))
         let actions = NSStackView(views: [finder, NSView(), settings])
         actions.alignment = .centerY
+        actions.spacing = 12
 
+        let textWidth = Self.width - 2 * Self.margin
+        instructions.preferredMaxLayoutWidth = textWidth
+        staleEntry.preferredMaxLayoutWidth = textWidth
         let stack = NSStackView(views: [heading, instructions, card, staleEntry, actions])
         stack.orientation = .vertical
         stack.alignment = .leading
-        stack.spacing = 13
-        let content = NSView()
+        stack.spacing = 14
+        let content = NSView(frame: NSRect(x: 0, y: 0, width: Self.width, height: 308))
         content.addSubview(stack)
         stack.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 18),
-            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -18),
-            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 18),
-            stack.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor, constant: -18)
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: Self.margin),
+            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -Self.margin),
+            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor, constant: -20)
         ])
         for row in [instructions, card, staleEntry, actions] {
             row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
+        let neededHeight = ceil(stack.fittingSize.height) + 40
+        content.setFrameSize(NSSize(width: Self.width, height: max(neededHeight, 284)))
         return content
     }
 
@@ -167,7 +158,7 @@ final class AccessibilityGuide: NSWindowController, NSWindowDelegate {
         } else if settingsFrame.minX - size.width - 12 >= visible.minX {
             x = settingsFrame.minX - size.width - 8
         } else {
-            x = visible.maxX - size.width - 10
+            x = visible.minX + 10
         }
         window.setFrameOrigin(CGPoint(x: x, y: y))
         return true
@@ -175,26 +166,72 @@ final class AccessibilityGuide: NSWindowController, NSWindowDelegate {
 }
 
 @MainActor
-private final class DraggableAppIcon: NSView, NSDraggingSource {
+private final class DraggableAppCard: NSView, NSDraggingSource {
     private let url: URL
-    private let icon: NSImage
+    private let iconView: NSImageView
 
     init(url: URL, icon: NSImage) {
         self.url = url
-        self.icon = icon
+        self.iconView = NSImageView(image: icon)
         super.init(frame: .zero)
+
+        let name = NSTextField(labelWithString: "Rozkladka")
+        name.font = .systemFont(ofSize: 15, weight: .semibold)
+        let location = (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
+        let folder = NSTextField(labelWithString: location)
+        folder.font = .systemFont(ofSize: 12)
+        folder.textColor = .secondaryLabelColor
+        folder.lineBreakMode = .byTruncatingMiddle
+        folder.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let grip = NSImageView(image: NSImage(systemSymbolName: "hand.point.up.left",
+                                              accessibilityDescription: nil) ?? NSImage())
+        grip.symbolConfiguration = .init(pointSize: 16, weight: .medium)
+        grip.contentTintColor = .secondaryLabelColor
+
+        let labels = NSStackView(views: [name, folder])
+        labels.orientation = .vertical
+        labels.alignment = .leading
+        labels.spacing = 4
+        iconView.imageScaling = .scaleProportionallyUpOrDown
+        for view in [iconView, labels, grip] {
+            addSubview(view)
+            view.translatesAutoresizingMaskIntoConstraints = false
+        }
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 78),
+            iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 13),
+            iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 52),
+            iconView.heightAnchor.constraint(equalToConstant: 52),
+            labels.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 12),
+            labels.centerYAnchor.constraint(equalTo: centerYAnchor),
+            labels.trailingAnchor.constraint(equalTo: grip.leadingAnchor, constant: -12),
+            folder.widthAnchor.constraint(equalTo: labels.widthAnchor),
+            grip.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            grip.centerYAnchor.constraint(equalTo: centerYAnchor),
+            grip.widthAnchor.constraint(equalToConstant: 20),
+            grip.heightAnchor.constraint(equalToConstant: 20)
+        ])
         setAccessibilityElement(true)
         setAccessibilityRole(.image)
-        setAccessibilityLabel(tr("permission.guide.drag"))
-        toolTip = tr("permission.guide.drag")
+        setAccessibilityLabel("Rozkladka")
+        setAccessibilityHelp(tr("permission.guide.drag"))
+        toolTip = url.path
     }
 
     required init?(coder: NSCoder) { nil }
 
-    override var intrinsicContentSize: NSSize { NSSize(width: 72, height: 72) }
-
     override func draw(_ dirtyRect: NSRect) {
-        icon.draw(in: bounds.insetBy(dx: 4, dy: 4))
+        let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 12, yRadius: 12)
+        NSColor.controlAccentColor.withAlphaComponent(0.08).setFill()
+        outline.fill()
+        NSColor.controlAccentColor.withAlphaComponent(0.42).setStroke()
+        outline.lineWidth = 1
+        outline.stroke()
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point).map { _ in self }
     }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -207,7 +244,7 @@ private final class DraggableAppIcon: NSView, NSDraggingSource {
 
     override func mouseDragged(with event: NSEvent) {
         let item = NSDraggingItem(pasteboardWriter: url as NSURL)
-        item.setDraggingFrame(bounds, contents: icon)
+        item.setDraggingFrame(iconView.convert(iconView.bounds, to: self), contents: iconView.image)
         let session = beginDraggingSession(with: [item], event: event, source: self)
         session.animatesToStartingPositionsOnCancelOrFail = true
     }

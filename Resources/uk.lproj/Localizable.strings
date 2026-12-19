@@ -58,8 +58,12 @@
 "welcome.context" = "Виділіть текст і виберіть «Служби» → «Виправити розкладку». У програмах із підтримкою служб цей спосіб працює без дозволу.";
 "welcome.done" = "Готово";
 "permission.guide.title" = "Надайте доступ Rozkladka";
-"permission.guide.instructions" = "Перетягніть іконку Rozkladka до списку «Універсальний доступ», а потім увімкніть перемикач біля неї.";
-"permission.guide.stale" = "Якщо доступ усе ще не працює, видаліть старий запис Rozkladka кнопкою «−» та додайте цю копію. Застосунок також можна вибрати кнопкою «+».";
+"permission.guide.instructions" = "Перетягніть Rozkladka до списку «Універсальний доступ» і ввімкніть її перемикач.";
+"permission.guide.stale" = "Rozkladka вже в списку? Видаліть старий запис кнопкою «−» та додайте цю копію. У налаштуваннях можна також скористатися кнопкою «+».";
 "permission.guide.finder" = "Показати у Finder";
 "permission.guide.settings" = "Відкрити налаштування";
 "permission.guide.drag" = "Перетягніть поточну копію Rozkladka до списку «Універсальний доступ».";
+"accessibility.title" = "Універсальний доступ";
+"accessibility.help" = "Дозволяє хоткею замінювати текст в активній програмі.";
+"accessibility.granted" = "Доступ надано";
+"accessibility.missing" = "Доступ не надано";
