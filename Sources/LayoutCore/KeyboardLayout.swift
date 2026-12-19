@@ -1,8 +1,8 @@
 import Carbon
 import Foundation
 
-public struct KeyboardLayout {
-    public struct Stroke: Hashable {
+public struct KeyboardLayout: Sendable {
+    public struct Stroke: Hashable, Sendable {
         public let key: UInt16
         public let modifiers: UInt32
 
@@ -51,6 +51,10 @@ public struct KeyboardLayout {
         return result
     }
 
+    package func character(for stroke: Stroke) -> Character? {
+        output[stroke]
+    }
+
     private static func cost(_ stroke: Stroke) -> Int {
         stroke.modifiers & UInt32(optionKey >> 8) == 0 ? 0 : 1
     }
@@ -72,6 +76,13 @@ public struct SystemLayout {
 
     public static func enabled() -> [Self] {
         available(includeDisabled: false)
+    }
+
+    package static func installedLayout(id: String) -> KeyboardLayout? {
+        let filter = [kTISPropertyInputSourceID as String: id]
+        guard let list = TISCreateInputSourceList(filter as CFDictionary, true)?.takeRetainedValue(),
+              let first = (list as NSArray).firstObject else { return nil }
+        return Self(first as! TISInputSource)?.layout
     }
 
     package static func available(includeDisabled: Bool) -> [Self] {

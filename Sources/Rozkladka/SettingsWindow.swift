@@ -9,6 +9,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let shortcutValue = NSTextField(labelWithString: "")
     private let shortcutStatus = NSTextField(wrappingLabelWithString: "")
     private let recordButton = NSButton()
+    private let loginItem = LoginItemControl(frame: .zero)
     private let layoutRows = NSStackView()
     private let contextLayout = NSPopUpButton()
     private var recorder: Any?
@@ -36,6 +37,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    func showShortcutDetected() {
+        guard window?.isKeyWindow == true, recorder == nil else { return }
+        feedback(tr("shortcut.detected", preferences.shortcut.label))
     }
 
     func windowDidBecomeKey(_ notification: Notification) {
@@ -85,6 +91,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         contextLayout.widthAnchor.constraint(lessThanOrEqualToConstant: 300).isActive = true
         let contextSection = card(tr("context.title"), subtitle: tr("context.help"), views: [contextRow])
 
+        let loginSection = card(tr("login.title"), views: [loginItem])
+
         let icon = NSImageView(image: NSImage(systemSymbolName: "keyboard",
                                              accessibilityDescription: nil) ?? NSImage())
         icon.symbolConfiguration = .init(pointSize: 27, weight: .medium)
@@ -95,8 +103,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let header = NSStackView(views: [icon, title])
         header.spacing = 12
 
-        let stack = vertical([header, shortcutSection, layoutsSection, contextSection], spacing: 16)
-        for section in [shortcutSection, layoutsSection, contextSection] {
+        let stack = vertical([header, shortcutSection, layoutsSection, contextSection, loginSection], spacing: 16)
+        for section in [shortcutSection, layoutsSection, contextSection, loginSection] {
             section.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         let document = FlippedView()
@@ -127,6 +135,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private func refresh() {
         shortcutValue.stringValue = preferences.shortcut.label
         shortcutValue.setAccessibilityLabel(tr("menu.shortcut", preferences.shortcut.label))
+        loginItem.refresh()
         refreshLayouts()
     }
 
@@ -268,13 +277,13 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         return stack
     }
 
-    private func card(_ heading: String, subtitle: String, views: [NSView]) -> NSView {
+    private func card(_ heading: String, subtitle: String? = nil, views: [NSView]) -> NSView {
         let title = NSTextField(labelWithString: heading)
         title.font = .systemFont(ofSize: 16, weight: .semibold)
-        let help = NSTextField(wrappingLabelWithString: subtitle)
-        help.font = .systemFont(ofSize: 13)
-        help.textColor = .secondaryLabelColor
-        let content = vertical([title, help] + views, spacing: 10)
+        let help = subtitle.map { NSTextField(wrappingLabelWithString: $0) }
+        help?.font = .systemFont(ofSize: 13)
+        help?.textColor = .secondaryLabelColor
+        let content = vertical([title] + (help.map { [$0] } ?? []) + views, spacing: 10)
         let box = NSBox()
         box.boxType = .custom
         box.titlePosition = .noTitle
@@ -289,9 +298,9 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             content.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 16),
             content.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
             content.topAnchor.constraint(equalTo: container.topAnchor, constant: 14),
-            content.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -14),
-            help.widthAnchor.constraint(equalTo: content.widthAnchor)
+            content.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -14)
         ])
+        help?.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
         for view in views where !(view is NSButton) {
             view.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true
         }

@@ -1,17 +1,42 @@
 import AppKit
 import Carbon
+import LayoutCore
 
 struct Shortcut: Codable, Equatable {
     let key: UInt32
     let modifiers: UInt32
-    let keyLabel: String
 
-    static let standard = Shortcut(key: UInt32(kVK_ANSI_R), modifiers: UInt32(controlKey | cmdKey),
-                                   keyLabel: "R")
+    static let standard = Shortcut(key: UInt32(kVK_ANSI_R), modifiers: UInt32(controlKey | cmdKey))
+
+    // Use a stable reference layout even when it is disabled in System Settings.
+    private static let reference = SystemLayout.installedLayout(id: "com.apple.keylayout.ABC")
+        ?? SystemLayout.installedLayout(id: "com.apple.keylayout.US")
+
+    private static let specialKeys: [UInt32: String] = [
+        UInt32(kVK_Return): "↩", UInt32(kVK_Tab): "⇥", UInt32(kVK_Space): "␣",
+        UInt32(kVK_Delete): "⌫", UInt32(kVK_ANSI_KeypadEnter): "⌤",
+        UInt32(kVK_Home): "↖", UInt32(kVK_PageUp): "⇞", UInt32(kVK_ForwardDelete): "⌦",
+        UInt32(kVK_End): "↘", UInt32(kVK_PageDown): "⇟", UInt32(kVK_LeftArrow): "←",
+        UInt32(kVK_RightArrow): "→", UInt32(kVK_DownArrow): "↓", UInt32(kVK_UpArrow): "↑"
+    ]
+    private static let functionKeys = [
+        kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
+        kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20
+    ].map { UInt32($0) }
 
     var label: String {
         let symbols = [(controlKey, "⌃"), (optionKey, "⌥"), (shiftKey, "⇧"), (cmdKey, "⌘")]
         return symbols.compactMap { modifiers & UInt32($0.0) != 0 ? $0.1 : nil }.joined() + keyLabel
+    }
+
+    private var keyLabel: String {
+        if let special = Self.specialKeys[key] { return special }
+        if let function = Self.functionKeys.firstIndex(of: key) { return "F\(function + 1)" }
+        if let code = UInt16(exactly: key),
+           let character = Self.reference?.character(for: .init(key: code, modifiers: 0)) {
+            return String(character).uppercased()
+        }
+        return tr("shortcut.keyCode", Int(key))
     }
 
     var hasRequiredModifier: Bool { modifiers & UInt32(cmdKey | controlKey) != 0 }
@@ -21,21 +46,10 @@ struct Shortcut: Codable, Equatable {
         let modifiers = [(NSEvent.ModifierFlags.control, controlKey), (.option, optionKey),
                          (.shift, shiftKey), (.command, cmdKey)]
             .reduce(UInt32(0)) { event.modifierFlags.contains($1.0) ? $0 | UInt32($1.1) : $0 }
-        let specialKeys: [UInt16: String] = [
-            36: "↩", 48: "⇥", 49: "␣", 51: "⌫", 76: "⌤", 115: "↖", 116: "⇞",
-            117: "⌦", 119: "↘", 121: "⇟", 123: "←", 124: "→", 125: "↓", 126: "↑"
-        ]
-        let functions: [UInt16] = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111]
-        let label = specialKeys[event.keyCode]
-            ?? functions.firstIndex(of: event.keyCode).map { "F\($0 + 1)" }
-            ?? event.charactersIgnoringModifiers?.uppercased()
-        guard let label, !label.isEmpty,
-              !label.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
-            return nil
-        }
-        let shortcut = Self(key: UInt32(event.keyCode), modifiers: modifiers, keyLabel: label)
+        let shortcut = Self(key: UInt32(event.keyCode), modifiers: modifiers)
         return shortcut.hasRequiredModifier ? shortcut : nil
     }
+
 }
 
 @MainActor

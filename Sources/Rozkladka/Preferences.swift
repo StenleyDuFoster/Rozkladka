@@ -20,6 +20,11 @@ final class Preferences {
         }
     }
 
+    var didFinishOnboarding: Bool {
+        get { defaults.bool(forKey: "didFinishOnboarding") }
+        set { defaults.set(newValue, forKey: "didFinishOnboarding") }
+    }
+
     var contextLayoutID: String? {
         get { defaults.string(forKey: "contextLayoutID") }
         set { defaults.set(newValue, forKey: "contextLayoutID") }

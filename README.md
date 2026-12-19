@@ -5,15 +5,16 @@ A macOS menu bar utility that fixes text typed with the wrong keyboard layout. T
 ## Use
 
 1. Enable at least two keyboard layouts under System Settings → Keyboard → Text Input → Edit.
-2. Launch Rozkladka. Click the keyboard icon in the menu bar and choose **Grant Accessibility Access…**. Enable Rozkladka under Privacy & Security → Accessibility.
+2. Move Rozkladka to Applications and open it. The welcome window explains the shortcut, context menu, and Accessibility permission. You can turn on **Open Rozkladka at login** there. Enable Rozkladka under Privacy & Security → Accessibility to use the hotkey.
 3. In an editable field, select text or put the caret after the word to fix. Press **Control–Command–R**. If several target layouts are enabled, pick one from the preview menu.
 
 Press the shortcut before changing the keyboard layout manually. Without a selection, Rozkladka corrects the previous whitespace-delimited token on the same line, including punctuation. The status menu shows the result or the reason a correction could not run.
 
 ### Settings
 
-- **Keyboard shortcut** lets you record a combination that includes Control or Command. Escape cancels recording. If registration fails, the previous shortcut is kept. Reset restores Control–Command–R.
+- **Keyboard shortcut** lets you record a combination that includes Control or Command. Escape cancels recording. If registration fails, the previous shortcut is kept. Reset restores Control–Command–R. The shortcut is bound to the physical key and uses its ABC label, regardless of the active input layout. Press it while Settings is open to see whether Rozkladka receives it.
 - **Preferred layouts** lets you choose which enabled variant to use for a language, such as Ukrainian – PC for Ukrainian or Dvorak for English. The preference filters correction targets and uses the active macOS input source to interpret what you typed. Choose **All enabled layouts** to see every variant again. Rozkladka falls back to enabled variants if a saved layout is disabled.
+- **Startup** lets you change whether Rozkladka opens in the menu bar after you sign in. The menu bar item also offers **How Rozkladka Works…** to reopen the welcome window.
 - The interface follows the app’s macOS language preferences. English, Ukrainian, and Russian are included.
 
 ### Right-click a selection
@@ -34,7 +35,7 @@ macOS 13 or later for running the app. A Swift 6 macOS toolchain from Xcode or C
 
 ```sh
 swift run RozkladkaChecks
-Scripts/package.sh 0.2.0
+Scripts/package.sh 0.2.1
 ```
 
 The packaging script produces a universal Apple silicon and Intel ZIP in `dist/`. For a local build, extract it, move `Rozkladka.app` to `/Applications`, then launch it from Finder. Grant Accessibility access to the copy you actually run. Local packages are ad-hoc signed. If macOS stops recognizing a rebuilt local app, remove its old Accessibility entry and add the current app again.
@@ -58,14 +59,14 @@ Build the binary you intend to distribute. To provide a release that passes Gate
 ```sh
 SIGN_IDENTITY='Developer ID Application: YOUR NAME (TEAMID)' \
 NOTARY_PROFILE='your-notary-profile' \
-Scripts/package.sh 0.2.0
+Scripts/package.sh 0.2.1
 ```
 
-Use a new version for each changed release ZIP. Publish tag `v0.2.0` and upload both `dist/Rozkladka-0.2.0.zip` and its `.sha256` file to that GitHub Release. Create a separate GitHub repository called `homebrew-tap`, then generate its cask against the **exact uploaded ZIP**:
+Use a new version for each changed release ZIP. Publish tag `v0.2.1` and upload both `dist/Rozkladka-0.2.1.zip` and its `.sha256` file to that GitHub Release. Create a separate GitHub repository called `homebrew-tap`, then generate its cask against the **exact uploaded ZIP**:
 
 ```sh
 mkdir -p ../homebrew-tap/Casks
-Scripts/render-cask.sh StenleyDuFoster/Rozkladka 0.2.0 dist/Rozkladka-0.2.0.zip \
+Scripts/render-cask.sh StenleyDuFoster/Rozkladka 0.2.1 dist/Rozkladka-0.2.1.zip \
   > ../homebrew-tap/Casks/rozkladka.rb
 ```
 

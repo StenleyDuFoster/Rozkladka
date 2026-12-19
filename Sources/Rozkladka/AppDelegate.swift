@@ -1,5 +1,6 @@
 import AppKit
 @preconcurrency import ApplicationServices
+import Carbon
 import LayoutCore
 
 @MainActor
@@ -11,6 +12,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var settings = SettingsWindow(preferences: preferences) { [weak self] shortcut in
         self?.applyShortcut(shortcut) ?? false
     }
+    private lazy var onboarding = OnboardingWindow(
+        completed: { [weak self] in self?.preferences.didFinishOnboarding = true },
+        requestPermission: { [weak self] in self?.requestPermission() },
+        openSettings: { [weak self] in self?.openSettings() }
+    )
     private var hotKeyStatus: OSStatus = noErr
     private var statusItem: NSStatusItem?
     private var message = ""
@@ -33,10 +39,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.menu = menu
         statusItem = item
         registerShortcut()
+        let launchEvent = NSAppleEventManager.shared().currentAppleEvent
+        let launchReason = launchEvent?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue
+        let openedInBackground = launchReason == keyAELaunchedAsLogInItem
+            || launchReason == keyAELaunchedAsServiceItem
+        if !preferences.didFinishOnboarding, !openedInBackground {
+            openOnboarding()
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        settings.open()
+        if preferences.didFinishOnboarding {
+            settings.open()
+        } else {
+            openOnboarding()
+        }
         return false
     }
 
@@ -51,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(NSMenuItem(title: message, action: nil, keyEquivalent: ""))
         menu.addItem(.separator())
         addItem(tr("menu.settings"), action: #selector(openSettings), to: menu, equivalent: ",")
+        addItem(tr("menu.welcome"), action: #selector(openOnboarding), to: menu)
         if !AXIsProcessTrusted() {
             addItem(tr("menu.permission"), action: #selector(requestPermission), to: menu)
         }
@@ -62,7 +80,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func fixText() {
-        guard !isFixing, !NSApp.isActive else { return }
+        guard !isFixing else { return }
+        if NSApp.isActive {
+            settings.showShortcutDetected()
+            return
+        }
         isFixing = true
         defer { isFixing = false }
 
@@ -179,6 +201,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openSettings() {
         settings.open()
+    }
+
+    @objc private func openOnboarding() {
+        onboarding.open(shortcut: preferences.shortcut)
     }
 
     @objc private func registerShortcut() {
