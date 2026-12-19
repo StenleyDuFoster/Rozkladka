@@ -4,8 +4,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-version="${1:-0.2.1}"
-build_number="${BUILD_NUMBER:-3}"
+version="${1:-0.2.2}"
+build_number="${BUILD_NUMBER:-4}"
 output="${DIST_DIR:-$root/dist}"
 identity="${SIGN_IDENTITY:--}"
 notary_profile="${NOTARY_PROFILE:-}"
@@ -26,6 +26,7 @@ executable="$app/Contents/MacOS/Rozkladka"
 plist="$app/Contents/Info.plist"
 mkdir -p "$(dirname "$executable")" "$app/Contents/Resources" "$output"
 cp Resources/Info.plist "$plist"
+cp Resources/Rozkladka.icns "$app/Contents/Resources/"
 for localization in Resources/*.lproj; do
     cp -R "$localization" "$app/Contents/Resources/"
     plutil -lint "$localization"/*.strings

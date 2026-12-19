@@ -17,6 +17,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         requestPermission: { [weak self] in self?.requestPermission() },
         openSettings: { [weak self] in self?.openSettings() }
     )
+    private lazy var accessibilityGuide = AccessibilityGuide { [weak self] in
+        self?.report(tr("status.permission"), failed: false)
+    }
     private var hotKeyStatus: OSStatus = noErr
     private var statusItem: NSStatusItem?
     private var message = ""
@@ -225,10 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func requestPermission() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        if AXIsProcessTrustedWithOptions(options as CFDictionary) {
-            report(tr("status.permission"), failed: false)
-        }
+        accessibilityGuide.open()
     }
 
     @objc private func terminate() {

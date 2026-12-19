@@ -53,10 +53,10 @@ final class OnboardingWindow: NSWindowController, NSWindowDelegate {
     private func makeContent() -> NSView {
         let headline = NSTextField(labelWithString: tr("welcome.title"))
         headline.font = .systemFont(ofSize: 26, weight: .bold)
-        let icon = NSImageView(image: NSImage(systemSymbolName: "keyboard",
-                                             accessibilityDescription: nil) ?? NSImage())
-        icon.symbolConfiguration = .init(pointSize: 25, weight: .medium)
-        icon.contentTintColor = .controlAccentColor
+        let icon = NSImageView(image: NSApp.applicationIconImage)
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.widthAnchor.constraint(equalToConstant: 42).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 42).isActive = true
         icon.setAccessibilityElement(false)
         let header = NSStackView(views: [icon, headline])
         header.spacing = 12

@@ -57,3 +57,9 @@
 "welcome.permission.enabled" = "Дозвіл надано";
 "welcome.context" = "Виділіть текст і виберіть «Служби» → «Виправити розкладку». У програмах із підтримкою служб цей спосіб працює без дозволу.";
 "welcome.done" = "Готово";
+"permission.guide.title" = "Надайте доступ Rozkladka";
+"permission.guide.instructions" = "Перетягніть іконку Rozkladka до списку «Універсальний доступ», а потім увімкніть перемикач біля неї.";
+"permission.guide.stale" = "Якщо доступ усе ще не працює, видаліть старий запис Rozkladka кнопкою «−» та додайте цю копію. Застосунок також можна вибрати кнопкою «+».";
+"permission.guide.finder" = "Показати у Finder";
+"permission.guide.settings" = "Відкрити налаштування";
+"permission.guide.drag" = "Перетягніть поточну копію Rozkladka до списку «Універсальний доступ».";

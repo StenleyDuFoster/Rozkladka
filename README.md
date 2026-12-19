@@ -16,7 +16,7 @@ Extract the ZIP from `dist/`, move `Rozkladka.app` to **Applications**, and open
 
 ## Use
 
-- **Keyboard shortcut.** Enable at least two layouts in macOS. Select text or place the cursor after a word, then press **⌃⌘R** before switching layouts manually. Pick a target if Rozkladka shows a preview. The shortcut reads and replaces text in the active app using the Accessibility permission offered on first launch.
+- **Keyboard shortcut.** Enable at least two layouts in macOS. Select text or place the cursor after a word, then press **⌃⌘R** before switching layouts manually. Pick a target if Rozkladka shows a preview. The shortcut reads and replaces text in the active app using Accessibility. The setup guide lets you drag the exact copy of Rozkladka into the macOS permission list.
 - **Context menu.** In an editable field, select text and choose **Services → Fix Keyboard Layout**. This works without Accessibility in apps that support macOS text services.
 - **Settings.** Click the keyboard icon in the menu bar to change the shortcut, choose a preferred layout for each language, set a target for the context menu, or enable launch at login. The interface is available in English, Ukrainian, and Russian.
 

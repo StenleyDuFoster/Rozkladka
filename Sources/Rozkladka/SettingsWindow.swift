@@ -93,10 +93,10 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
 
         let loginSection = card(tr("login.title"), views: [loginItem])
 
-        let icon = NSImageView(image: NSImage(systemSymbolName: "keyboard",
-                                             accessibilityDescription: nil) ?? NSImage())
-        icon.symbolConfiguration = .init(pointSize: 27, weight: .medium)
-        icon.contentTintColor = .controlAccentColor
+        let icon = NSImageView(image: NSApp.applicationIconImage)
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.widthAnchor.constraint(equalToConstant: 42).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 42).isActive = true
         icon.setAccessibilityElement(false)
         let title = NSTextField(labelWithString: "Rozkladka")
         title.font = .systemFont(ofSize: 27, weight: .bold)
