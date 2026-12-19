@@ -86,9 +86,9 @@ final class GlobalHotKey {
         return noErr
     }
 
-    func handle(id: UInt32) {
+    func handle(id: UInt32) async {
         guard id == activeID else { return }
-        AppDelegate.current?.fixText()
+        await AppDelegate.current?.fixText()
     }
 
     func unregister() {
@@ -115,6 +115,6 @@ private func hotKeyPressed(
                                    MemoryLayout<EventHotKeyID>.size, nil, &id)
     guard status == noErr, GlobalHotKey.matches(id) else { return OSStatus(eventNotHandledErr) }
     let hotKeyID = id.id
-    Task { @MainActor in AppDelegate.current?.hotKey.handle(id: hotKeyID) }
+    Task { @MainActor in await AppDelegate.current?.hotKey.handle(id: hotKeyID) }
     return noErr
 }

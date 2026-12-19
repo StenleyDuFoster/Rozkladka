@@ -88,3 +88,5 @@
 "custom.errorCollision" = "Another custom layout already uses this name or file.";
 "layouts.switchAfterCorrection" = "Switch input layout after correction";
 "status.corrected" = "Text corrected.";
+"error.clipboard" = "Could not preserve the clipboard. The text was left unchanged.";
+"error.unconfirmed" = "The editor did not confirm the replacement. Check the text before retrying.";

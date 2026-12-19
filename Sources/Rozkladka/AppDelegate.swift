@@ -101,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         addItem(tr("menu.quit"), action: #selector(terminate), to: menu, equivalent: "q")
     }
 
-    func fixText() {
+    func fixText() async {
         guard !isFixing else { return }
         if NSApp.isActive {
             settings.showShortcutDetected()
@@ -111,9 +111,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         defer { isFixing = false }
 
         do {
-            let field = try FocusedText.capture()
+            let field = try await FocusedText.capture()
             guard let choice = try correction(for: field.text) else { return }
-            try field.replace(with: choice.text)
+            try await field.replace(with: choice.text)
             finishCorrection(to: choice.layout)
         } catch {
             report(error.localizedDescription)

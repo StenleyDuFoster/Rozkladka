@@ -89,7 +89,7 @@ By default, Rozkladka switches macOS to the target layout after fixing the text 
 
 Rozkladka remaps characters according to their key positions. It does not translate between languages. It processes text locally when you invoke a correction, keeps no typing history, and skips password fields. Direct macOS keyboard layouts are supported. Composition-based input methods such as Pinyin and Kana–Kanji require a different mechanism.
 
-The shortcut depends on the active editor’s Accessibility support. The right-click command depends on the editor’s macOS Services support. If Accessibility stops working after replacing an ad-hoc-signed build, remove the old Rozkladka entry and add the current app again under **Privacy & Security → Accessibility**.
+The shortcut depends on the active editor’s Accessibility support. In web-based editors that expose a selection without an Accessibility replacement action, Rozkladka pastes into the verified selection and restores your clipboard if it has not changed. The right-click command only appears in editors that expose macOS Services in their contextual menu. If Accessibility stops working after replacing an ad-hoc-signed build, remove the old Rozkladka entry and add the current app again under **Privacy & Security → Accessibility**.
 
 ## Development
 
