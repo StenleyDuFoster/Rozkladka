@@ -1,6 +1,6 @@
 cask "rozkladka" do
-  version "0.3.2"
-  sha256 "ceed9afa16330ff50241e5d79b09fd43819104f40a7640ab7b93c7e95ccb623d"
+  version "0.3.3"
+  sha256 "eba7c8319847b77c026a550d280af71443334eeca85953470b525b0ae2ffc84d"
 
   url "https://github.com/StenleyDuFoster/Rozkladka/releases/download/v#{version}/Rozkladka-#{version}.zip"
   name "Rozkladka"

@@ -1,12 +1,11 @@
 import AppKit
 import ApplicationServices
 import Carbon
-import LayoutCore
 
 @MainActor
 struct FocusedText {
     enum Failure: LocalizedError {
-        case permission, unsupported, noText, selectionChanged, replacement, clipboard, unconfirmed
+        case permission, unsupported, noText, selectionChanged, replacement, clipboard, unconfirmed, modifiersHeld
 
         var errorDescription: String? {
             switch self {
@@ -17,6 +16,7 @@ struct FocusedText {
             case .replacement: tr("error.replacement")
             case .clipboard: tr("error.clipboard")
             case .unconfirmed: tr("error.unconfirmed")
+            case .modifiersHeld: tr("error.modifiersHeld")
             }
         }
     }
@@ -26,7 +26,6 @@ struct FocusedText {
     private let originalSelection: CFRange
     private let range: CFRange
     let text: String
-    private let trailingWhitespace: String
 
     static func capture() async throws -> Self {
         guard AXIsProcessTrusted() else { throw Failure.permission }
@@ -35,68 +34,41 @@ struct FocusedText {
         }
         let (element, selection) = try await editableSelection(for: pid)
 
+        guard !hasMultipleSelections(element) else { throw Failure.unsupported }
+
         if selection.length > 0 {
-            guard !hasMultipleSelections(element) else { throw Failure.unsupported }
-            guard let text = selectionText(of: element, range: selection),
-                  text.utf16.count == selection.length else { throw Failure.unsupported }
+            guard let text = selectionText(of: element, range: selection)
+            else { throw Failure.unsupported }
             return Self(element: element, pid: pid, originalSelection: selection,
-                        range: selection, text: text, trailingWhitespace: "")
+                        range: selection, text: text)
         }
 
-        let start = max(0, selection.location - 2048)
-        let prefixRange = CFRange(location: start, length: selection.location - start)
-        guard let prefix = string(in: prefixRange, of: element) else { throw Failure.unsupported }
-        guard let word = TextRange.previousToken(in: prefix, truncated: start > 0),
-              let text = substring(prefix, range: CFRange(location: word.location, length: word.length))
-        else { throw Failure.noText }
-
-        let suffixStart = word.location + word.length
-        let suffixRange = CFRange(location: suffixStart, length: prefix.utf16.count - suffixStart)
-        let suffix = substring(prefix, range: suffixRange) ?? ""
+        guard let text = wholeText(of: element) else { throw Failure.unsupported }
+        guard !text.isEmpty else { throw Failure.noText }
+        let length = text.utf16.count
+        guard selection.location <= length else { throw Failure.unsupported }
         return Self(element: element, pid: pid, originalSelection: selection,
-                    range: CFRange(location: start + word.location, length: word.length),
-                    text: text, trailingWhitespace: suffix)
+                    range: CFRange(location: 0, length: length), text: text)
     }
 
     func replace(with replacement: String) async throws {
-        guard isStillFocused(), !Self.hasMultipleSelections(element),
-              Self.sameRange(Self.selectedRange(of: element), originalSelection)
-        else { throw Failure.selectionChanged }
-
-        let fromCaret = originalSelection.length == 0
-        var target = range
-        var expected = text
-        var output = replacement
-        if fromCaret {
-            let extended = text + trailingWhitespace
-            let fullRange = CFRange(location: range.location, length: extended.utf16.count)
-            guard Self.string(in: fullRange, of: element) == extended else { throw Failure.selectionChanged }
-            let canSetRange = Self.settable(element, kAXSelectedTextRangeAttribute)
-            if canSetRange && Self.select(range, in: element) {
-                guard try await waitForSelection(range, text: text) else { throw Failure.replacement }
-            } else {
-                // In editors without a writable range, select the exact text back to the caret.
-                // Confirm the resulting range and text before sending any replacement.
-                target = fullRange
-                expected = extended
-                output += trailingWhitespace
-                guard supportsKeyEventReplacement, isStillFocused(),
-                      Self.sameRange(Self.selectedRange(of: element), originalSelection),
-                      extended.count <= 256,
-                      EditorPaste.send(kVK_LeftArrow, flags: .maskShift, to: pid, repeats: extended.count),
-                      try await waitForSelection(target, text: expected) else { throw Failure.replacement }
-            }
-        }
-
-        guard hasSelection(target, text: expected) else { throw Failure.selectionChanged }
+        guard selectionIsUnchanged() else { throw Failure.selectionChanged }
+        let wasUnselected = originalSelection.length == 0
         do {
-            if Self.settable(element, kAXSelectedTextAttribute) {
+            if wasUnselected {
+                guard Self.wholeText(of: element) == text else { throw Failure.selectionChanged }
+                try await selectWholeField()
+            }
+            guard hasSelection(range, text: text) else { throw Failure.selectionChanged }
+
+            // Codex exposes the selection through Accessibility. Use the editor's
+            // normal paste command to update the web composer and its undo history.
+            if !isCodex, Self.settable(element, kAXSelectedTextAttribute) {
                 let status = AXUIElementSetAttributeValue(element, kAXSelectedTextAttribute as CFString,
-                                                          output as CFString)
+                                                          replacement as CFString)
                 if status == .success {
-                    if fromCaret, isStillFocused() {
-                        let caret = originalSelection.location - target.length + output.utf16.count
-                        _ = Self.select(CFRange(location: caret, length: 0), in: element)
+                    if wasUnselected, isStillFocused() {
+                        _ = Self.select(CFRange(location: replacement.utf16.count, length: 0), in: element)
                     }
                     return
                 }
@@ -104,35 +76,45 @@ struct FocusedText {
                 else { throw Failure.replacement }
             }
 
-            // Read-only surfaces can expose a text selection too. Require an
-            // editable value or the known Codex web composer compatibility path.
             guard supportsKeyEventReplacement else { throw Failure.unsupported }
-            if fromCaret, target.length == range.length, !trailingWhitespace.isEmpty {
-                target.length += trailingWhitespace.utf16.count
-                expected += trailingWhitespace
-                output += trailingWhitespace
-                guard Self.select(target, in: element),
-                      try await waitForSelection(target, text: expected) else { throw Failure.replacement }
-            }
-            let insertedRange = CFRange(location: target.location, length: output.utf16.count)
-            try await EditorPaste.paste(output, to: pid,
-                                       selectionIsCurrent: { hasSelection(target, text: expected) },
+            let insertedRange = CFRange(location: range.location, length: replacement.utf16.count)
+            try await EditorPaste.paste(replacement, to: pid,
+                                       selectionIsCurrent: { hasSelection(range, text: text) },
                                        didReplace: {
-                isStillFocused() && !Self.sameRange(Self.selectedRange(of: element), target)
-                    && Self.string(in: insertedRange, of: element) == output
+                isStillFocused() && Self.string(in: insertedRange, of: element) == replacement
+                    && !hasSelection(range, text: text)
             })
         } catch {
-            if fromCaret, hasSelection(target, text: expected) {
+            if wasUnselected, hasSelection(range, text: text) {
                 _ = Self.select(originalSelection, in: element)
             }
             throw error
         }
     }
 
+    private func selectWholeField() async throws {
+        if Self.settable(element, kAXSelectedTextRangeAttribute),
+           Self.select(range, in: element), try await waitForSelection(range, text: text) {
+            return
+        }
+        guard supportsKeyEventReplacement else { throw Failure.unsupported }
+        try await EditorPaste.waitForModifierRelease(while: selectionIsUnchanged)
+        guard selectionIsUnchanged(), Self.wholeText(of: element) == text,
+              EditorPaste.sendCommand(kVK_ANSI_A, to: pid),
+              try await waitForSelection(range, text: text) else { throw Failure.replacement }
+    }
+
+    private var isCodex: Bool {
+        NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.openai.codex"
+    }
+
     private var supportsKeyEventReplacement: Bool {
-        guard !IsSecureEventInputEnabled() else { return false }
-        return Self.settable(element, kAXValueAttribute)
-            || NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.openai.codex"
+        !IsSecureEventInputEnabled() && (isCodex || Self.settable(element, kAXValueAttribute))
+    }
+
+    private func selectionIsUnchanged() -> Bool {
+        isStillFocused() && !Self.hasMultipleSelections(element)
+            && Self.sameRange(Self.selectedRange(of: element), originalSelection)
     }
 
     private func waitForSelection(_ target: CFRange, text: String) async throws -> Bool {
@@ -153,7 +135,9 @@ struct FocusedText {
     private static func selectionText(of element: AXUIElement, range: CFRange) -> String? {
         if let text = attribute(element, kAXSelectedTextAttribute) as? String,
            text.utf16.count == range.length { return text }
-        return string(in: range, of: element)
+        guard let text = string(in: range, of: element), text.utf16.count == range.length
+        else { return nil }
+        return text
     }
 
     private func isStillFocused() -> Bool {
@@ -232,6 +216,18 @@ struct FocusedText {
         lhs?.location == rhs.location && lhs?.length == rhs.length
     }
 
+    private static func wholeText(of element: AXUIElement) -> String? {
+        if let count = attribute(element, kAXNumberOfCharactersAttribute) as? Int, count > 0 {
+            return string(in: CFRange(location: 0, length: count), of: element)
+        }
+        return textValue(of: element)
+    }
+
+    private static func textValue(of element: AXUIElement) -> String? {
+        let value = attribute(element, kAXValueAttribute)
+        return (value as? String) ?? (value as? NSAttributedString)?.string
+    }
+
     private static func string(in range: CFRange, of element: AXUIElement) -> String? {
         if range.length == 0 { return "" }
         var requested = range
@@ -249,9 +245,7 @@ struct FocusedText {
             }
         }
         // Some standard fields expose their value but do not implement AXStringForRange.
-        let rawValue = attribute(element, kAXValueAttribute)
-        guard let value = (rawValue as? String) ?? (rawValue as? NSAttributedString)?.string,
-              value.utf16.count <= 65_536 else { return nil }
+        guard let value = textValue(of: element) else { return nil }
         return substring(value, range: range)
     }
 

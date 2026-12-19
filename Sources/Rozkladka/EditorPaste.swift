@@ -4,24 +4,42 @@ import CoreGraphics
 
 @MainActor
 enum EditorPaste {
-    /// Posts only to the editor that supplied the verified selection.
-    static func send(_ key: Int, flags: CGEventFlags, to pid: pid_t, repeats: Int = 1) -> Bool {
-        guard CGPreflightPostEventAccess(),
-              let down = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(key), keyDown: true),
-              let up = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(key), keyDown: false)
-        else { return false }
-        down.flags = flags
-        up.flags = flags
-        for _ in 0..<repeats {
-            down.postToPid(pid)
-            up.postToPid(pid)
+    static func waitForModifierRelease(while selectionIsCurrent: () -> Bool) async throws {
+        let modifiers: CGEventFlags = [.maskCommand, .maskControl, .maskAlternate, .maskShift]
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(1)
+        while !CGEventSource.flagsState(.hidSystemState).intersection(modifiers).isEmpty {
+            guard selectionIsCurrent() else { throw FocusedText.Failure.selectionChanged }
+            guard clock.now < deadline else { throw FocusedText.Failure.modifiersHeld }
+            try await Task.sleep(for: .milliseconds(25))
         }
+    }
+
+    static func sendCommand(_ key: Int, to pid: pid_t) -> Bool {
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+              CGPreflightPostEventAccess(), !IsSecureEventInputEnabled(),
+              let source = CGEventSource(stateID: .privateState),
+              let commandDown = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_Command), keyDown: true),
+              let commandUp = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_Command), keyDown: false),
+              let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(key), keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(key), keyDown: false)
+        else { return false }
+
+        // Chromium tracks the command transition as well as the flags on the key press.
+        commandDown.type = .flagsChanged
+        commandUp.type = .flagsChanged
+        commandDown.flags = .maskCommand
+        down.flags = .maskCommand
+        up.flags = .maskCommand
+        commandUp.flags = []
+        [commandDown, down, up, commandUp].forEach { $0.post(tap: .cgSessionEventTap) }
         return true
     }
 
     static func paste(_ text: String, to pid: pid_t, selectionIsCurrent: () -> Bool,
                       didReplace: () -> Bool) async throws {
         guard CGPreflightPostEventAccess() else { throw FocusedText.Failure.replacement }
+        try await waitForModifierRelease(while: selectionIsCurrent)
         let board = NSPasteboard.general
         let previousCount = board.changeCount
         let previousItems = try (board.pasteboardItems ?? []).map { item in
@@ -52,7 +70,7 @@ enum EditorPaste {
         guard selectionIsCurrent(), board.changeCount == ownedChangeCount else {
             throw FocusedText.Failure.selectionChanged
         }
-        guard send(kVK_ANSI_V, flags: .maskCommand, to: pid) else {
+        guard sendCommand(kVK_ANSI_V, to: pid) else {
             throw FocusedText.Failure.replacement
         }
 

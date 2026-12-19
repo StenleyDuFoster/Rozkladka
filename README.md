@@ -1,6 +1,6 @@
 # Rozkladka
 
-Rozkladka fixes text you typed in the wrong keyboard layout, directly where you typed it. If you meant to write `привіт` but got `ghbdsn`, press **Control–Command–R** to fix the word and keep typing. You can also fix an entire selection.
+Rozkladka fixes text you typed in the wrong keyboard layout, directly where you typed it. If you meant to write `привіт світ` but got `ghbdsn cdsn`, press **Control–Command–R** to fix it and keep typing. The shortcut corrects the entire active text field or just the fragment you select.
 
 Rozkladka lives in the macOS menu bar and uses the keyboard layouts you already have enabled. It supports English, Ukrainian, and Russian for its interface.
 
@@ -46,14 +46,14 @@ Extract the universal ZIP from `dist/`, move the app into **Applications**, and 
 
 ## How to use it
 
-### Fix the last word or a selection
+### Fix the entire field or a selection
 
 1. Enable the layouts you use in **System Settings → Keyboard → Text Input**.
 2. In Rozkladka, allow **Accessibility** for the keyboard shortcut. The guide opens the system permission list and shows the copy of Rozkladka you should add.
-3. In an editable field, put the cursor after the word or select the text to fix. Press **Control–Command–R** while the layout you used to type the text is still active.
+3. Click inside the editable field and press **Control–Command–R** while the layout you used to type the text is still active. Select a fragment first if you only want to correct that part.
 4. If Rozkladka offers multiple targets, pick the intended layout from the preview.
 
-For example, with **ABC** active, type `ghbdsn` in TextEdit. Run the shortcut and choose the **Ukrainian – PC** layout if prompted. Rozkladka replaces it with `привіт`.
+For example, with **ABC** active, type `ghbdsn cdsn` in a text field in TextEdit. Run the shortcut and choose **Ukrainian – PC** if prompted. With the cursor anywhere in that field, Rozkladka changes it to `привіт світ`. If you select only `ghbdsn`, the result is `привіт cdsn`.
 
 ### Fix selected text with the right mouse button
 

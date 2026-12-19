@@ -48,18 +48,6 @@ func checkAmbiguity() throws {
     } catch KeyboardLayout.ConversionError.unavailable("a") {}
 }
 
-func checkRanges() throws {
-    let prefix = "🇺🇦 first\ne\u{301} [hello.!  "
-    let range = TextRange.previousToken(in: prefix)
-    try require(range == NSRange(location: 14, length: 8), "Find the UTF-16 range and keep punctuation")
-    try require(range.map { (prefix as NSString).substring(with: $0) } == "[hello.!", "Extract token")
-    try require(TextRange.previousToken(in: "text\n  ") == nil, "Do not cross line boundaries")
-    try require(TextRange.previousToken(in: "") == nil, "Handle empty input")
-    try require(TextRange.previousToken(in: "partial", truncated: true) == nil, "Reject a cut-off token")
-    try require(TextRange.previousToken(in: "partial token", truncated: true)
-                == NSRange(location: 8, length: 5), "Accept a complete token in a bounded window")
-}
-
 func checkPreferredLayouts() throws {
     struct Layout {
         let id: String
@@ -109,10 +97,9 @@ func checkLocalizations() throws {
 do {
     try checkSystemLayouts()
     try checkAmbiguity()
-    try checkRanges()
     try checkPreferredLayouts()
     try checkLocalizations()
-    print("Rozkladka checks passed (system layouts, ambiguity, UTF-16 ranges, preferences, localizations).")
+    print("Rozkladka checks passed (system layouts, ambiguity, preferences, localizations).")
 } catch {
     FileHandle.standardError.write(Data("Rozkladka checks failed: \(error)\n".utf8))
     exit(1)

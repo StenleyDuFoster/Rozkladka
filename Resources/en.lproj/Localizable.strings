@@ -10,7 +10,7 @@
 "status.permission" = "Accessibility access granted.";
 "error.permission" = "Allow Rozkladka in Privacy & Security → Accessibility.";
 "error.unsupported" = "This field does not allow editing through Accessibility.";
-"error.noText" = "Select text or place the cursor after a word.";
+"error.noText" = "Focus a field that contains text or select the text to fix.";
 "error.selectionChanged" = "The active field or selection changed. Try again.";
 "error.replacement" = "The active app rejected the replacement.";
 "error.source" = "The active input source does not expose a direct keyboard layout.";
@@ -22,7 +22,7 @@
 "error.register" = "Could not register %@. Choose another shortcut in Settings.";
 "settings.title" = "Rozkladka Settings";
 "shortcut.title" = "Keyboard shortcut";
-"shortcut.help" = "Fix the selection or the last word before the cursor. The shortcut follows the same physical keys in any layout.";
+"shortcut.help" = "Fix the selection or the entire focused field. The shortcut follows the same physical keys in any layout.";
 "shortcut.change" = "Change…";
 "shortcut.reset" = "Reset";
 "shortcut.cancel" = "Cancel";
@@ -50,7 +50,7 @@
 "login.settings" = "Open Login Items…";
 "welcome.title" = "Welcome to Rozkladka";
 "welcome.shortcut" = "Correct text with a shortcut";
-"welcome.shortcut.body" = "Select text or put the cursor after a word, then press %@. Leave the layout you typed in active until you press it.";
+"welcome.shortcut.body" = "Press %@ in an editable field to fix all its text. Select a fragment first to fix only that fragment. Leave the layout you typed in active.";
 "welcome.permission" = "Allow Accessibility for the shortcut";
 "welcome.permission.body" = "The shortcut uses Accessibility to read and replace text in the active app. Rozkladka reads it only when you press the shortcut.";
 "welcome.permission.button" = "Grant Accessibility Access…";
@@ -90,3 +90,4 @@
 "status.corrected" = "Text corrected.";
 "error.clipboard" = "Could not preserve the clipboard. The text was left unchanged.";
 "error.unconfirmed" = "The editor did not confirm the replacement. Check the text before retrying.";
+"error.modifiersHeld" = "Release the shortcut keys and try again.";
