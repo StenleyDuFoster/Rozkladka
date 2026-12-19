@@ -96,8 +96,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let keyboardSettings = button(tr("layouts.system"), action: #selector(openKeyboardSettings))
         let shortcutSection = card(tr("shortcut.title"), subtitle: tr("shortcut.help"),
                                    views: [controls, shortcutStatus])
+        let customLayouts = button(tr("custom.open"), action: #selector(openCustomLayouts))
+        let layoutActions = NSStackView(views: [keyboardSettings, customLayouts])
+        layoutActions.spacing = 8
         let layoutsSection = card(tr("layouts.title"), subtitle: tr("layouts.help"),
-                                  views: [layoutRows, keyboardSettings])
+                                  views: [layoutRows, layoutActions])
         let contextLabel = NSTextField(labelWithString: tr("context.target"))
         contextLayout.setAccessibilityLabel(tr("context.target"))
         contextLayout.target = self
@@ -175,6 +178,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         shortcutValue.stringValue = preferences.shortcut.label
         shortcutValue.setAccessibilityLabel(tr("menu.shortcut", preferences.shortcut.label))
         loginItem.refresh()
+        refreshLayouts()
+    }
+
+    @objc private func openCustomLayouts() {
+        CustomLayoutEditor.open()
         refreshLayouts()
     }
 

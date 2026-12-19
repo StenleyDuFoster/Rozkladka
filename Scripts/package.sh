@@ -4,8 +4,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
-version="${1:-0.2.3}"
-build_number="${BUILD_NUMBER:-5}"
+version="${1:-0.3.0}"
+build_number="${BUILD_NUMBER:-6}"
 output="${DIST_DIR:-$root/dist}"
 identity="${SIGN_IDENTITY:--}"
 notary_profile="${NOTARY_PROFILE:-}"
