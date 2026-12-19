@@ -86,3 +86,5 @@
 "custom.errorName" = "Use a nonempty name up to 64 UTF-8 bytes with no slashes or colons.";
 "custom.errorCharacter" = "Each key cell must contain at most one printable character.";
 "custom.errorCollision" = "Another custom layout already uses this name or file.";
+"layouts.switchAfterCorrection" = "Switch input layout after correction";
+"status.corrected" = "Text corrected.";

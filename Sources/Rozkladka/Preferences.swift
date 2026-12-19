@@ -25,6 +25,11 @@ final class Preferences {
         set { defaults.set(newValue, forKey: "didFinishOnboarding") }
     }
 
+    var switchAfterCorrection: Bool {
+        get { defaults.object(forKey: "switchAfterCorrection") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "switchAfterCorrection") }
+    }
+
     var contextLayoutID: String? {
         get { defaults.string(forKey: "contextLayoutID") }
         set { defaults.set(newValue, forKey: "contextLayoutID") }

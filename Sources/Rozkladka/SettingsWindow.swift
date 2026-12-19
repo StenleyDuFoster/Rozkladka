@@ -16,6 +16,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let recordButton = NSButton()
     private let loginItem = LoginItemControl(frame: .zero)
     private let layoutRows = NSStackView()
+    private let switchAfterCorrection = NSButton(checkboxWithTitle: tr("layouts.switchAfterCorrection"),
+                                                target: nil, action: nil)
     private let contextLayout = NSPopUpButton()
     private var recorder: Any?
 
@@ -93,6 +95,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         layoutRows.spacing = 10
 
         let permissionSection = makePermissionSection()
+        switchAfterCorrection.target = self
+        switchAfterCorrection.action = #selector(changeSwitchAfterCorrection)
         let keyboardSettings = button(tr("layouts.system"), action: #selector(openKeyboardSettings))
         let shortcutSection = card(tr("shortcut.title"), subtitle: tr("shortcut.help"),
                                    views: [controls, shortcutStatus])
@@ -100,7 +104,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let layoutActions = NSStackView(views: [keyboardSettings, customLayouts])
         layoutActions.spacing = 8
         let layoutsSection = card(tr("layouts.title"), subtitle: tr("layouts.help"),
-                                  views: [layoutRows, layoutActions])
+                                  views: [switchAfterCorrection, layoutRows, layoutActions])
         let contextLabel = NSTextField(labelWithString: tr("context.target"))
         contextLayout.setAccessibilityLabel(tr("context.target"))
         contextLayout.target = self
@@ -178,7 +182,12 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         shortcutValue.stringValue = preferences.shortcut.label
         shortcutValue.setAccessibilityLabel(tr("menu.shortcut", preferences.shortcut.label))
         loginItem.refresh()
+        switchAfterCorrection.state = preferences.switchAfterCorrection ? .on : .off
         refreshLayouts()
+    }
+
+    @objc private func changeSwitchAfterCorrection() {
+        preferences.switchAfterCorrection = switchAfterCorrection.state == .on
     }
 
     @objc private func openCustomLayouts() {

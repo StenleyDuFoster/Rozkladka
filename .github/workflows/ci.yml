@@ -14,10 +14,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - run: swift run RozkladkaChecks
       - name: Build and verify the universal app
-        run: Scripts/package.sh 0.3.0
+        run: Scripts/package.sh 0.3.1
       - name: Verify the release archive and cask template
         run: |
           cd dist
-          shasum -a 256 -c Rozkladka-0.3.0.zip.sha256
-          ../Scripts/render-cask.sh "$GITHUB_REPOSITORY" 0.3.0 Rozkladka-0.3.0.zip > rozkladka.rb
+          shasum -a 256 -c Rozkladka-0.3.1.zip.sha256
+          ../Scripts/render-cask.sh "$GITHUB_REPOSITORY" 0.3.1 Rozkladka-0.3.1.zip > rozkladka.rb
           ruby -c rozkladka.rb

@@ -114,7 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let field = try FocusedText.capture()
             guard let choice = try correction(for: field.text) else { return }
             try field.replace(with: choice.text)
-            switchLayout(to: choice.layout)
+            finishCorrection(to: choice.layout)
         } catch {
             report(error.localizedDescription)
         }
@@ -145,7 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard pasteboard.setString(choice.text, forType: .string) else {
                 throw CorrectionFailure.result
             }
-            switchLayout(to: choice.layout)
+            finishCorrection(to: choice.layout)
         } catch let failure {
             error.pointee = failure.localizedDescription as NSString
         }
@@ -210,7 +210,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return choices.first { $0.layout.id == chosenLayoutID }
     }
 
-    private func switchLayout(to layout: SystemLayout) {
+    private func finishCorrection(to layout: SystemLayout) {
+        guard preferences.switchAfterCorrection else {
+            report(tr("status.corrected"), failed: false)
+            return
+        }
         if layout.select() == noErr {
             report(tr("status.converted", layout.name), failed: false)
         } else {
