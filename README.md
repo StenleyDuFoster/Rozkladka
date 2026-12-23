@@ -95,4 +95,6 @@ The shortcut depends on the active editor’s Accessibility support. In web-base
 
 Run `swift run RozkladkaChecks` to check layout conversion, preferences, and localizations. The Homebrew cask is in [Casks/rozkladka.rb](Casks/rozkladka.rb).
 
+Run `swift run RozkladkaUISmoke` from a macOS desktop to exercise the global shortcut against native text controls. See the [UI regression matrix](Tests/UI/README.md) for setup, browser fixtures, and app-specific scenarios.
+
 [Apache License 2.0](LICENSE)

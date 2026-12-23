@@ -72,12 +72,14 @@ final class GlobalHotKey {
             guard status == noErr else { return status }
         }
 
-        // Register the new binding first so a conflict leaves the previous binding active.
+        // Exclusive registration reports occupied shortcuts. A shared registration
+        // can succeed even when another app prevents this app from receiving events.
+        // Register first so a conflict leaves the previous binding active.
         let id = activeID == 1 ? UInt32(2) : UInt32(1)
         var newHotKey: EventHotKeyRef?
         let status = RegisterEventHotKey(shortcut.key, shortcut.modifiers,
                                          EventHotKeyID(signature: Self.signature, id: id),
-                                         eventTarget, 0, &newHotKey)
+                                         eventTarget, OptionBits(kEventHotKeyExclusive), &newHotKey)
         guard status == noErr else { return status }
         if let hotKey { UnregisterEventHotKey(hotKey) }
         hotKey = newHotKey

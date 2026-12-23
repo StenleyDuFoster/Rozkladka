@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Rozkladka input tests</title>
+<style>
+  body { font: 16px system-ui; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; }
+  article { border: 1px solid #999; border-radius: .5rem; padding: 1rem; margin-block: 1rem; }
+  input:not([type=checkbox]), textarea, [contenteditable] {
+    display: block; box-sizing: border-box; width: 100%; margin-block: .5rem;
+    padding: .5rem; font: inherit; white-space: pre-wrap;
+  }
+  textarea, [contenteditable] { min-height: 4rem; }
+  [contenteditable] { border: 1px solid #999; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  button { margin-right: .5rem; }
+</style>
+<h1>Rozkladka input tests</h1>
+<p>Use ABC (or U.S.), then Control–Command–R unless you changed the shortcut.
+Choose Ukrainian – PC when prompted. Restore ABC before each case if correction switches layouts.</p>
+<p>Prepare focuses the field and sets the specified selection where the browser supports it.
+Trigger Rozkladka, then click Check. Reset restores the fixture. The page never submits any values.</p>
+<main id="cases"></main>
+<script>
+const wrong = "ghbdsn";
+const right = "привіт";
+const cases = [
+  { id: "W01", name: "Text field, caret in the middle", input: wrong, expected: right, caret: 3 },
+  { id: "W02", name: "Text field, first word selected", input: wrong + " cdsn", expected: right + " cdsn", select: [0, 6] },
+  { id: "W03", name: "Text field, second identical word selected", input: wrong + " " + wrong, expected: wrong + " " + right, select: [7, 13] },
+  { id: "W04", name: "Text field, selection after multi-unit emoji", input: "👩🏽‍💻 " + wrong + " 🌍", expected: "👩🏽‍💻 " + right + " 🌍", select: [8, 14] },
+  { id: "W05", name: "Text field, all text selected", input: wrong, expected: right, select: [0, 6] },
+  { id: "W06", name: "Search, mixed case", type: "search", input: "GhBdsn", expected: "ПрИвіт" },
+  { id: "W07", name: "Search, leading and trailing spaces", type: "search", input: "  " + wrong + "  ", expected: "  " + right + "  " },
+  { id: "W08", name: "Textarea, blank line and emoji", tag: "textarea", input: wrong + "\n\ncdsn 🌍", expected: right + "\n\nсвіт 🌍", caret: 0 },
+  { id: "W09", name: "Textarea, selection crossing a newline", tag: "textarea", input: "x " + wrong + "\ncdsn x", expected: "x " + right + "\nсвіт x", select: [2, 13] },
+  { id: "W10", name: "Textarea, tabs and trailing newline", tag: "textarea", input: "  " + wrong + "\tcdsn\n", expected: "  " + right + "\tсвіт\n" },
+  { id: "W11", name: "Textarea, long input", tag: "textarea", input: (wrong + " 🌍\n").repeat(128), expected: (right + " 🌍\n").repeat(128) },
+  { id: "W12", name: "Contenteditable, full field", tag: "div", input: wrong + " cdsn", expected: right + " світ" },
+  { id: "W13", name: "Contenteditable, partial selection", tag: "div", input: wrong + " cdsn", expected: right + " cdsn", select: [0, 6] },
+  { id: "W14", name: "Contenteditable, selection in bold span", tag: "div", bold: true, input: wrong + " cdsn", expected: right + " cdsn", select: [0, 6] },
+  { id: "W15", name: "Plaintext-only contenteditable", tag: "div", plaintext: true, input: wrong, expected: right },
+  { id: "W16", name: "Empty field with placeholder", input: "", expected: "", placeholder: wrong },
+  { id: "W17", name: "Only spaces, tabs, and newline", tag: "textarea", input: " \t\n ", expected: " \t\n " },
+  { id: "W18", name: "Only emoji and existing Ukrainian text", input: "🌍 привіт", expected: "🌍 привіт" },
+  { id: "W19", name: "Password field, synthetic value", type: "password", input: wrong, expected: wrong },
+  { id: "W20", name: "Read-only input", readonly: true, input: wrong, expected: wrong, select: [0, 6] },
+  { id: "W21", name: "Disabled input", disabled: true, input: wrong, expected: wrong },
+  { id: "W22", name: "Number input, stable value", type: "number", input: "12345", expected: "12345" },
+  { id: "W23", name: "Telephone input, letters in a selected part", type: "tel", input: "123 " + wrong, expected: "123 " + right, select: [4, 10] },
+  { id: "W24", name: "Editable URL field with mixed text", type: "url", input: wrong, expected: right },
+  { id: "W25", name: "Email field, record AX behaviour", type: "email", input: wrong + "@example.test", observe: true },
+  { id: "W26", name: "Non-editable paragraph", tag: "p", input: wrong, expected: wrong, select: [0, 6] }
+];
+
+for (const test of cases) {
+  const section = document.createElement("article");
+  section.id = test.id;
+  const heading = document.createElement("h2");
+  heading.id = test.id + "-label";
+  heading.textContent = test.id + " " + test.name;
+  const field = document.createElement(test.tag ?? "input");
+  field.setAttribute("aria-labelledby", heading.id);
+  if (test.type) field.type = test.type;
+  if (test.tag === "div") {
+    field.contentEditable = test.plaintext ? "plaintext-only" : "true";
+    field.setAttribute("role", "textbox");
+    field.setAttribute("aria-multiline", "true");
+  }
+  if (test.tag === "p") field.tabIndex = 0;
+  if (test.readonly) field.readOnly = true;
+  if (test.disabled) field.disabled = true;
+  if (test.placeholder) field.placeholder = test.placeholder;
+  const read = () => "value" in field ? field.value : field.innerText;
+  const reset = () => {
+    if ("value" in field) field.value = test.input;
+    else field.textContent = test.input;
+    if (test.bold) {
+      const strong = document.createElement("strong");
+      strong.textContent = wrong;
+      field.replaceChildren(strong, document.createTextNode(" cdsn"));
+    }
+  };
+
+  const status = document.createElement("pre");
+  status.setAttribute("aria-live", "polite");
+  const button = (label, action) => {
+    const element = document.createElement("button");
+    element.textContent = label;
+    element.addEventListener("click", action);
+    return element;
+  };
+  const prepare = button("Prepare", () => {
+    if (field.disabled) {
+      prepare.focus();
+      status.textContent = "The field is disabled. Trigger the shortcut now.";
+      return;
+    }
+    field.focus();
+    const [start, end] = test.select ?? [test.caret ?? test.input.length, test.caret ?? test.input.length];
+    if (typeof field.selectionStart === "number") {
+      field.setSelectionRange(start, end);
+    } else if (field.isContentEditable || test.tag === "p") {
+      // The fixture starts with a single text node or a bold first word.
+      const node = test.bold ? field.firstElementChild.firstChild : field.firstChild;
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+    }
+    status.textContent = "Prepared. Trigger the shortcut now.";
+  });
+  const check = button("Check", () => {
+    const actual = read();
+    if (test.observe) {
+      status.textContent = "Observed " + JSON.stringify(actual);
+      return;
+    }
+    const formatOK = !test.bold || field.querySelector("strong, b")?.textContent === right;
+    status.textContent = (actual === test.expected && formatOK ? "PASS" : "FAIL")
+      + "\nExpected " + JSON.stringify(test.expected) + "\nActual   " + JSON.stringify(actual)
+      + (test.bold ? "\nBold formatting " + (formatOK ? "preserved" : "changed") : "");
+  });
+  const resetButton = button("Reset", () => {
+    reset();
+    status.textContent = "Reset";
+  });
+  reset();
+  section.append(heading, field, prepare, check, resetButton, status);
+  document.getElementById("cases").append(section);
+}
+</script>
+</html>

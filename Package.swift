@@ -8,6 +8,7 @@ let package = Package(
     targets: [
         .target(name: "LayoutCore"),
         .executableTarget(name: "Rozkladka", dependencies: ["LayoutCore"]),
-        .executableTarget(name: "RozkladkaChecks", dependencies: ["LayoutCore"], path: "Tests")
+        .executableTarget(name: "RozkladkaChecks", dependencies: ["LayoutCore"], path: "Tests", exclude: ["UI"]),
+        .executableTarget(name: "RozkladkaUISmoke", dependencies: ["LayoutCore"], path: "Tests/UI/Native")
     ]
 )

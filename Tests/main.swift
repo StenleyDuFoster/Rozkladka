@@ -26,6 +26,26 @@ func checkSystemLayouts() throws {
     try require(us.convert("ghbdsn", to: ukrainian) == "прівит", "US to standard Ukrainian")
     try require(ukrainian.convert("привіт", to: us) == "ghsdbn", "Standard Ukrainian to US")
     try require(us.convert("qaz", to: french) == "aqw", "US to French AZERTY")
+
+    let fieldSamples = [
+        ("ghbdsn cdsn", "привіт світ"),
+        ("GhBdsn", "ПрИвіт"),
+        ("  ghbdsn  ", "  привіт  "),
+        ("ghbdsn\n\ncdsn 🌍", "привіт\n\nсвіт 🌍"),
+        ("  ghbdsn\tcdsn\n", "  привіт\tсвіт\n"),
+        ("ghbdsn\r\ncdsn", "привіт\r\nсвіт"),
+        ("👩🏽‍💻 ghbdsn 🌍", "👩🏽‍💻 привіт 🌍"),
+        ("🌍 привіт", "🌍 привіт"),
+        (" \t\n ", " \t\n "),
+        ("", ""),
+        ("12345", "12345"),
+        (String(repeating: "ghbdsn 🌍\n", count: 128),
+         String(repeating: "привіт 🌍\n", count: 128))
+    ]
+    for (index, sample) in fieldSamples.enumerated() {
+        try require(us.convert(sample.0, to: ukrainianPC) == sample.1,
+                    "Field conversion sample \(index + 1)")
+    }
 }
 
 func checkAmbiguity() throws {
